@@ -2,18 +2,102 @@
 
 import Image from "next/image";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
-import { useRef } from "react";
+import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { formatPrice, type Product } from "@/lib/products";
 import { useReducedMotion } from "./use-reduced-motion";
 
-export function Hero({ product, onProduct, onNavigate }: { product: Product; onProduct: () => void; onNavigate: (id: string) => void }) {
+const SLIDE_DURATION = 6000;
+
+export function Hero({
+  products,
+  onProduct,
+  onNavigate,
+}: {
+  products: Product[];
+  onProduct: (product: Product) => void;
+  onNavigate: (id: string) => void;
+}) {
   const ref = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();
+  const [index, setIndex] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [ready, setReady] = useState(false);
+  const paused = hovered || focused;
+  const count = products.length;
+  const active = products[index];
+  const slides = products.map((product, i) => ({
+    product,
+    image: i === 0 ? "/images/boutique/hero.jpg" : product.image,
+  }));
+
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const imageY = useTransform(scrollYProgress, [0, 1], ["0%", reduceMotion ? "0%" : "18%"]);
   const contentY = useTransform(scrollYProgress, [0, 1], ["0%", reduceMotion ? "0%" : "35%"]);
   const opacity = useTransform(scrollYProgress, [0, 0.8], [1, reduceMotion ? 1 : 0.25]);
+
+  // Défilement automatique : le compte à rebours reste synchronisé avec la
+  // barre de progression CSS (pause au survol et au focus, reprise là où s'est
+  // arrêtée la dernière barre).
+  const timeoutRef = useRef<number | null>(null);
+  const startedAtRef = useRef(0);
+  const remainingRef = useRef(SLIDE_DURATION);
+
+  const clearTimer = () => {
+    if (timeoutRef.current === null) return;
+    window.clearTimeout(timeoutRef.current);
+    timeoutRef.current = null;
+  };
+
+  const schedule = (delay: number) => {
+    clearTimer();
+    startedAtRef.current = Date.now();
+    timeoutRef.current = window.setTimeout(() => {
+      timeoutRef.current = null;
+      remainingRef.current = SLIDE_DURATION;
+      setIndex((current) => (current + 1) % count);
+    }, delay);
+  };
+
+  const pauseTimer = () => {
+    if (timeoutRef.current === null) return;
+    const elapsed = Date.now() - startedAtRef.current;
+    remainingRef.current = Math.max(0, SLIDE_DURATION - elapsed);
+    clearTimer();
+  };
+
+  useEffect(() => {
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (reduceMotion || paused || count < 2) return;
+    schedule(remainingRef.current);
+    return clearTimer;
+  }, [index, paused, reduceMotion, count]);
+
+  useEffect(() => clearTimer, []);
+
+  const goTo = (next: number) => {
+    if (count < 2) return;
+    const wrapped = ((next % count) + count) % count;
+    if (wrapped === index) return;
+    remainingRef.current = SLIDE_DURATION;
+    setIndex(wrapped);
+  };
+
+  const touchRef = useRef({ x: 0, y: 0 });
+  const onTouchStart = (event: React.TouchEvent) => {
+    const touch = event.touches[0];
+    touchRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+  const onTouchEnd = (event: React.TouchEvent) => {
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - touchRef.current.x;
+    const dy = touch.clientY - touchRef.current.y;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) goTo(index + (dx < 0 ? 1 : -1));
+  };
 
   const line = (children: React.ReactNode, delay: number, className = "") => (
     <span className={`hero-line ${className}`}>
@@ -28,23 +112,35 @@ export function Hero({ product, onProduct, onNavigate }: { product: Product; onP
   );
 
   return (
-    <section className="hero" ref={ref} id="accueil">
+    <section
+      className="hero"
+      ref={ref}
+      id="accueil"
+      aria-label="Les créations Olfa à la une"
+      onFocus={() => { pauseTimer(); setFocused(true); }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
+      }}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
       <motion.div className="hero__media" style={{ y: imageY }}>
-        <motion.div
-          className="hero__image-wrap"
-          initial={reduceMotion ? { opacity: 1 } : { scale: 1.12, opacity: 0.4 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 1.8, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <Image
-            src="/images/boutique/hero.jpg"
-            alt="Création Olfa, abaya noire aux finitions dorées"
-            fill
-            priority
-            sizes="100vw"
-            className="hero__image"
-          />
-        </motion.div>
+        {slides.map((slide, i) => (
+          <div
+            key={slide.product.id}
+            className={`hero__slide ${i === index && ready ? "is-active" : ""}`}
+            aria-hidden={i === index ? undefined : true}
+          >
+            <Image
+              src={slide.image}
+              alt={i === index ? `${slide.product.name} — ${slide.product.color}` : ""}
+              fill
+              priority={i === 0}
+              sizes="100vw"
+              className="hero__image"
+            />
+          </div>
+        ))}
       </motion.div>
       <div className="hero__veil" />
       <div className="hero__grain" />
@@ -86,20 +182,60 @@ export function Hero({ product, onProduct, onNavigate }: { product: Product; onP
 
       <motion.button
         className="hero__product"
-        onClick={onProduct}
+        onClick={() => onProduct(active)}
+        onMouseEnter={() => { pauseTimer(); setHovered(true); }}
+        onMouseLeave={() => setHovered(false)}
         initial={{ opacity: 0, x: 35 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: 1.15, duration: 0.9 }}
         whileHover={{ y: -5 }}
+        aria-label={`Découvrir ${active.name}, ${formatPrice(active.price)}`}
       >
-        <span className="hero__product-index">01</span>
-        <span className="hero__product-copy">
-          <small>La pièce signature</small>
-          <strong>{product.name}</strong>
-          <span>{formatPrice(product.price)}</span>
-        </span>
-        <span className="hero__product-arrow"><ArrowUpRight size={20} /></span>
+        <motion.span
+          key={index}
+          className="hero__product-inner"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <span className="hero__product-index">{String(index + 1).padStart(2, "0")}</span>
+          <span className="hero__product-copy">
+            <small>{active.badge ?? active.category}</small>
+            <strong>{active.name}</strong>
+            <span>{formatPrice(active.price)}</span>
+          </span>
+          <span className="hero__product-arrow"><ArrowUpRight size={20} /></span>
+        </motion.span>
       </motion.button>
+
+      <motion.div
+        className="hero__controls"
+        onMouseEnter={() => { pauseTimer(); setHovered(true); }}
+        onMouseLeave={() => setHovered(false)}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 1.55, duration: 0.9 }}
+      >
+        <button className="hero__arrow" onClick={() => goTo(index - 1)} aria-label="Création précédente">
+          <ChevronLeft size={16} strokeWidth={1.5} />
+        </button>
+        <div className="hero__dots">
+          {slides.map((slide, i) => (
+            <button
+              key={slide.product.id}
+              className={`hero__dot ${i === index && ready ? "is-active" : ""}`}
+              onClick={() => goTo(i)}
+              aria-label={`Voir ${slide.product.name}`}
+              aria-current={i === index && ready ? "true" : undefined}
+            >
+              <i />
+            </button>
+          ))}
+        </div>
+        <button className="hero__arrow" onClick={() => goTo(index + 1)} aria-label="Création suivante">
+          <ChevronRight size={16} strokeWidth={1.5} />
+        </button>
+      </motion.div>
 
       <motion.button
         className="hero__scroll"

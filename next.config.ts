@@ -10,6 +10,16 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
   },
+  async headers() {
+    // Empêche tout proxy/visionneuse de mettre la page en cache :
+    // chaque mise à jour doit être visible immédiatement.
+    return [
+      {
+        source: "/",
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

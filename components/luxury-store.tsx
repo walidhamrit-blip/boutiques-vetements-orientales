@@ -142,7 +142,7 @@ export function LuxuryStore() {
       />
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} onNavigate={navigate} onHome={home} />
       <main>
-        <Hero product={products[0]} onProduct={() => setSelectedProduct(products[0])} onNavigate={navigate} />
+        <Hero products={products} onProduct={setSelectedProduct} onNavigate={navigate} />
         <Marquee />
         <Manifesto />
         <Collection
