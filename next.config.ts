@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Export statique : Next produit des fichiers dans `out/`, publiés tels
+  // quels sur Cloudflare Pages — aucun serveur Node nécessaire.
+  output: "export",
   agentRules: false,
   experimental: {
     agentUpgrade: false,
@@ -9,17 +12,12 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["*.e2b.app", "127.0.0.1", "localhost"],
   images: {
     formats: ["image/avif", "image/webp"],
+    // Pas de serveur d'optimisation en export statique : les images sont
+    // servies directement, Cloudflare les met en cache côté CDN.
+    unoptimized: true,
   },
-  async headers() {
-    // Empêche tout proxy/visionneuse de mettre la page en cache :
-    // chaque mise à jour doit être visible immédiatement.
-    return [
-      {
-        source: "/",
-        headers: [{ key: "Cache-Control", value: "no-store" }],
-      },
-    ];
-  },
+  // `headers()` est incompatible avec `output: "export"` : les en-têtes
+  // sont posés dans `public/_headers`, lu par Cloudflare Pages.
 };
 
 export default nextConfig;
