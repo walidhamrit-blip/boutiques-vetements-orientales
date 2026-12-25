@@ -1,3 +1,5 @@
+import type { Lang } from "./translations";
+
 export type Category = "Cérémonie" | "Essentiels" | "Éditions limitées";
 
 export type Product = {
@@ -11,6 +13,8 @@ export type Product = {
   details: string[];
   color: string;
 };
+
+export type DisplayProduct = Product & { categoryLabel: string };
 
 export type CartItem = {
   product: Product;
@@ -69,5 +73,106 @@ export const products: Product[] = [
   },
 ];
 
-export const formatPrice = (price: number) =>
-  `${new Intl.NumberFormat("fr-FR").format(price)} LYD`;
+type ProductText = {
+  name: string;
+  categoryLabel: string;
+  badge?: string;
+  color: string;
+  description: string;
+  details: string[];
+};
+
+const productTexts: Record<"en" | "ar", Record<string, ProductText>> = {
+  en: {
+    nour: {
+      name: "Nour Abaya",
+      categoryLabel: "Ceremony",
+      badge: "Signature piece",
+      color: "Black & gold",
+      description:
+        "A luminous black silhouette enhanced with delicate gold embroidery. Nour is made for moments that deserve a remarkable presence.",
+      details: ["Delicate gold-tone embroidery", "Fluid, comfortable cut", "Personalised finishing and alterations"],
+    },
+    ines: {
+      name: "Inès Dress",
+      categoryLabel: "Ceremony",
+      badge: "New arrival",
+      color: "Ivory",
+      description:
+        "A sculptural ivory drape and a satin finish that catches the light. Inès draws a soft, precise and deeply feminine elegance.",
+      details: ["Satin fabric with a fluid drape", "Hand-worked draping", "Adjustable made-to-measure length"],
+    },
+    sahar: {
+      name: "Sahar Kaftan",
+      categoryLabel: "Limited editions",
+      badge: "Limited edition",
+      color: "Champagne",
+      description:
+        "Champagne meets embroidery in this luminous kaftan. A rare piece, with precious details, for an allure both free and sophisticated.",
+      details: ["Tone-on-tone embroidery", "Wide sleeves with a fluid drape", "Available in limited quantities"],
+    },
+    lina: {
+      name: "Lina Dress",
+      categoryLabel: "Essentials",
+      badge: "Essential",
+      color: "Cocoa",
+      description:
+        "Essential in its most beautiful expression. Lina favours a clean cut, a warm cocoa tone and the comfort of a soft fabric.",
+      details: ["Minimal, timeless cut", "Soft, breathable fabric", "Available in several lengths"],
+    },
+  },
+  ar: {
+    nour: {
+      name: "عباية نور",
+      categoryLabel: "حفلات",
+      badge: "قطعة مميزة",
+      color: "أسود وذهبي",
+      description:
+        "صورة ظلّية سوداء مضيئة تزيّها نقوش ذهبية دقيقة. صُممت نور للحظات التي تستحقّ حضوراً استثنائياً.",
+      details: ["تطريز ذهبي دقيق", "قصّة انسيابية مريحة", "تشطيب وتعديلات شخصية"],
+    },
+    ines: {
+      name: "فستان إيناس",
+      categoryLabel: "حفلات",
+      badge: "وصل حديثاً",
+      color: "عاجي",
+      description:
+        "دريب عاجي نحتي وقماش ساتان يلتقط الضوء. يرسم إيناس أناقة هادئة ودقيقة وأنثوية بامتياز.",
+      details: ["قماش ساتان بانسيابية", "دريب مصنوع يدوياً", "طول قابل للتعديل حسب القياس"],
+    },
+    sahar: {
+      name: "قفطان سحر",
+      categoryLabel: "إصدارات محدودة",
+      badge: "إصدار محدود",
+      color: "شمبانيا",
+      description:
+        "الشمبانيا تلتقي بالتطريز في هذا القفطان المضيء. قطعة نادرة بتفاصيل ثمينة، لإطلالة حرّة وأنيقة في آنٍ واحد.",
+      details: ["تطريز بنفس اللون", "أكمام واسعة انسيابية", "قطعة بكمية محدودة"],
+    },
+    lina: {
+      name: "فستان لينا",
+      categoryLabel: "أساسيات",
+      badge: "أساسي",
+      color: "كاكاو",
+      description:
+        "الأساسيات في أجمل صورها. تجمع لينا بين قصّة نظيفة ولون كاكاو دافئ وراحة قماش ليّن.",
+      details: ["قصّة بسيطة خالدة", "قماش ناعم يتنفّس", "متوفرة بطولات متعددة"],
+    },
+  },
+};
+
+export function translateProduct(product: Product, lang: Lang): DisplayProduct {
+  if (lang === "fr") return { ...product, categoryLabel: product.category };
+  const text = productTexts[lang][product.id];
+  if (!text) return { ...product, categoryLabel: product.category };
+  return { ...product, ...text };
+}
+
+const priceLocales: Record<Lang, string> = {
+  fr: "fr-FR",
+  en: "en-US",
+  ar: "ar-LY-u-nu-latn",
+};
+
+export const formatPrice = (price: number, lang: Lang) =>
+  `${new Intl.NumberFormat(priceLocales[lang]).format(price)} LYD`;
