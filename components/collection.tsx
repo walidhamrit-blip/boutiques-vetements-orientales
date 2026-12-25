@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Heart, Plus } from "lucide-react";
-import { formatPrice, type Category, type Product } from "@/lib/products";
+import { formatPrice, translateProduct, type Category, type Product } from "@/lib/products";
+import { useApp } from "@/lib/i18n";
 import { Reveal } from "./reveal";
 
 export type CollectionFilter = "Tous" | Category | "Favoris";
@@ -25,6 +26,7 @@ export function Collection({
   onProduct: (product: Product) => void;
   favoriteCount: number;
 }) {
+  const { dict } = useApp();
   const filters: CollectionFilter[] = ["Tous", "Cérémonie", "Essentiels", "Éditions limitées"];
   if (favoriteCount > 0 || filter === "Favoris") filters.push("Favoris");
 
@@ -32,17 +34,17 @@ export function Collection({
     <section className="collection section page-shell" id="collection">
       <div className="collection__heading">
         <div>
-          <Reveal><p className="eyebrow"><span />La collection · 01</p></Reveal>
-          <Reveal delay={0.08}><h2>Des pièces qui<br /><em>vous ressemblent.</em></h2></Reveal>
+          <Reveal><p className="eyebrow"><span />{dict.collection.eyebrow}</p></Reveal>
+          <Reveal delay={0.08}><h2>{dict.collection.title1}<br /><em>{dict.collection.title2}</em></h2></Reveal>
         </div>
         <Reveal delay={0.15} className="collection__heading-note">
-          <p>Entre héritage et modernité, chaque création est pensée comme une signature. Choisissez celle qui dira votre histoire.</p>
-          <span>{products.length.toString().padStart(2, "0")} créations</span>
+          <p>{dict.collection.note}</p>
+          <span>{dict.collection.count(products.length)}</span>
         </Reveal>
       </div>
 
       <Reveal className="collection__filters" delay={0.1}>
-        <div role="group" aria-label="Filtrer la collection">
+        <div role="group" aria-label={dict.collection.filtersLabel}>
           {filters.map((item) => (
             <button
               key={item}
@@ -50,7 +52,7 @@ export function Collection({
               onClick={() => onFilter(item)}
               aria-pressed={filter === item}
             >
-              {item}{item === "Favoris" && <span> {favoriteCount}</span>}
+              {dict.collection.filters[item]}{item === "Favoris" && <span> {favoriteCount}</span>}
             </button>
           ))}
         </div>
@@ -74,9 +76,9 @@ export function Collection({
       ) : (
         <motion.div className="collection__empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
           <Heart size={30} strokeWidth={1} />
-          <h3>Votre liste est encore vide</h3>
-          <p>Touchez le cœur d’une création pour la retrouver ici.</p>
-          <button className="text-link" onClick={() => onFilter("Tous")}>Découvrir toute la collection <ArrowUpRight size={16} /></button>
+          <h3>{dict.collection.empty.title}</h3>
+          <p>{dict.collection.empty.text}</p>
+          <button className="text-link" onClick={() => onFilter("Tous")}>{dict.collection.empty.cta} <ArrowUpRight size={16} /></button>
         </motion.div>
       )}
     </section>
@@ -96,6 +98,8 @@ function ProductCard({
   onFavorite: () => void;
   onOpen: () => void;
 }) {
+  const { lang, dict } = useApp();
+  const display = translateProduct(product, lang);
   return (
     <motion.article
       layout
@@ -107,34 +111,34 @@ function ProductCard({
       transition={{ duration: 0.65, delay: index * 0.07 }}
     >
       <div className="product-card__media">
-        <button className="product-card__image-button" onClick={onOpen} aria-label={`Découvrir ${product.name}`}>
+        <button className="product-card__image-button" onClick={onOpen} aria-label={dict.card.discover(display.name)}>
           <Image
-            src={product.image}
-            alt={product.name}
+            src={display.image}
+            alt={`${display.name} — ${display.color}`}
             fill
             sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 25vw"
             className="product-card__image"
           />
         </button>
         <div className="product-card__shade" />
-        {product.badge && <span className="product-card__badge">{product.badge}</span>}
+        {display.badge && <span className="product-card__badge">{display.badge}</span>}
         <button
           className={`product-card__heart ${favorite ? "is-favorite" : ""}`}
           onClick={onFavorite}
-          aria-label={favorite ? `Retirer ${product.name} des favoris` : `Ajouter ${product.name} aux favoris`}
+          aria-label={favorite ? dict.product.removeFavorite(display.name) : dict.product.addFavorite(display.name)}
         >
           <Heart size={18} fill={favorite ? "currentColor" : "none"} strokeWidth={1.4} />
         </button>
         <button className="product-card__quick" onClick={onOpen}>
-          <span>Découvrir la pièce</span><Plus size={17} />
+          <span>{dict.collection.discover}</span><Plus size={17} />
         </button>
       </div>
       <button className="product-card__info" onClick={onOpen}>
         <span>
-          <small>{product.category} · {product.color}</small>
-          <strong>{product.name}</strong>
+          <small>{display.categoryLabel} · {display.color}</small>
+          <strong>{display.name}</strong>
         </span>
-        <span className="product-card__price">{formatPrice(product.price)}<ArrowUpRight size={15} /></span>
+        <span className="product-card__price">{formatPrice(display.price, lang)}<ArrowUpRight size={15} /></span>
       </button>
     </motion.article>
   );

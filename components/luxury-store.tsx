@@ -2,7 +2,8 @@
 
 import { MotionConfig, motion, useScroll, useSpring } from "framer-motion";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { products, type CartItem, type Product } from "@/lib/products";
+import { products, translateProduct, type CartItem, type Product } from "@/lib/products";
+import { useApp } from "@/lib/i18n";
 import { useReducedMotion } from "./use-reduced-motion";
 import { Header, MobileMenu } from "./header";
 import { Hero, Marquee } from "./hero";
@@ -12,6 +13,7 @@ import { Footer } from "./footer";
 import { AppointmentModal, CartDrawer, Lightbox, ProductModal, SearchOverlay, Toast } from "./overlays";
 
 export function LuxuryStore() {
+  const { lang, dict } = useApp();
   const [cart, setCart] = useState<CartItem[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [storageReady, setStorageReady] = useState(false);
@@ -98,7 +100,7 @@ export function LuxuryStore() {
   const toggleFavorite = (id: string) => {
     const exists = favorites.includes(id);
     setFavorites((current) => exists ? current.filter((item) => item !== id) : [...current, id]);
-    notify(exists ? "Création retirée de vos favoris" : "Création ajoutée à vos favoris");
+    notify(exists ? dict.toasts.favRemove : dict.toasts.favAdd);
   };
 
   const addToCart = (product: Product, size: string) => {
@@ -109,7 +111,7 @@ export function LuxuryStore() {
     });
     setSelectedProduct(null);
     setCartOpen(true);
-    notify(`${product.name} ajouté à votre sélection`);
+    notify(dict.toasts.added(translateProduct(product, lang).name));
   };
 
   const updateQuantity = (id: string, size: string, delta: number) => {
@@ -173,7 +175,7 @@ export function LuxuryStore() {
         items={cart}
         onClose={() => setCartOpen(false)}
         onQuantity={updateQuantity}
-        onRemove={(id, size) => { setCart((current) => current.filter((item) => !(item.product.id === id && item.size === size))); notify("Création retirée de votre sélection"); }}
+        onRemove={(id, size) => { setCart((current) => current.filter((item) => !(item.product.id === id && item.size === size))); notify(dict.toasts.removed); }}
         onProduct={setSelectedProduct}
         onExplore={() => {
           setCartOpen(false);

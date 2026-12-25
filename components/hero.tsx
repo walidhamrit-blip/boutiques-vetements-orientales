@@ -4,7 +4,8 @@ import Image from "next/image";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { formatPrice, type Product } from "@/lib/products";
+import { formatPrice, translateProduct, type Product } from "@/lib/products";
+import { useApp } from "@/lib/i18n";
 import { useReducedMotion } from "./use-reduced-motion";
 
 const SLIDE_DURATION = 6000;
@@ -18,6 +19,7 @@ export function Hero({
   onProduct: (product: Product) => void;
   onNavigate: (id: string) => void;
 }) {
+  const { lang, dict } = useApp();
   const ref = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
@@ -29,8 +31,10 @@ export function Hero({
   const active = products[index];
   const slides = products.map((product, i) => ({
     product,
+    display: translateProduct(product, lang),
     image: i === 0 ? "/images/boutique/hero.jpg" : product.image,
   }));
+  const activeDisplay = translateProduct(active, lang);
 
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const imageY = useTransform(scrollYProgress, [0, 1], ["0%", reduceMotion ? "0%" : "18%"]);
@@ -116,7 +120,7 @@ export function Hero({
       className="hero"
       ref={ref}
       id="accueil"
-      aria-label="Les créations Olfa à la une"
+      aria-label={dict.hero.aria}
       onFocus={() => { pauseTimer(); setFocused(true); }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
@@ -133,7 +137,7 @@ export function Hero({
           >
             <Image
               src={slide.image}
-              alt={i === index ? `${slide.product.name} — ${slide.product.color}` : ""}
+              alt={i === index ? `${slide.display.name} — ${slide.display.color}` : ""}
               fill
               priority={i === 0}
               sizes="100vw"
@@ -151,11 +155,11 @@ export function Hero({
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.35, duration: 0.8 }}
         >
-          <span /> Maison de création · Tripoli
+          <span /> {dict.hero.eyebrow}
         </motion.p>
         <h1>
-          {line("L’élégance,", 0.28)}
-          {line("à votre image.", 0.4, "hero-line--italic")}
+          {line(dict.hero.title1, 0.28)}
+          {line(dict.hero.title2, 0.4, "hero-line--italic")}
         </h1>
         <motion.p
           className="hero__description"
@@ -163,7 +167,7 @@ export function Hero({
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.75, duration: 0.9 }}
         >
-          Des pièces d’exception, imaginées pour révéler<br className="desktop-only" /> ce que vous avez de plus singulier.
+          {dict.hero.description1}<br className="desktop-only" /> {dict.hero.description2}
         </motion.p>
         <motion.div
           className="hero__actions"
@@ -172,10 +176,10 @@ export function Hero({
           transition={{ delay: 0.9, duration: 0.9 }}
         >
           <button className="button button--gold magnetic" onClick={() => onNavigate("collection")}>
-            <span>Découvrir la collection</span><ArrowUpRight size={18} />
+            <span>{dict.hero.ctaCollection}</span><ArrowUpRight size={18} />
           </button>
           <button className="text-link text-link--light" onClick={() => onNavigate("savoir-faire")}>
-            Notre savoir-faire <span>↗</span>
+            {dict.hero.ctaCraft} <span>↗</span>
           </button>
         </motion.div>
       </motion.div>
@@ -189,7 +193,7 @@ export function Hero({
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: 1.15, duration: 0.9 }}
         whileHover={{ y: -5 }}
-        aria-label={`Découvrir ${active.name}, ${formatPrice(active.price)}`}
+        aria-label={dict.hero.discoverCard(activeDisplay.name, formatPrice(activeDisplay.price, lang))}
       >
         <motion.span
           key={index}
@@ -200,9 +204,9 @@ export function Hero({
         >
           <span className="hero__product-index">{String(index + 1).padStart(2, "0")}</span>
           <span className="hero__product-copy">
-            <small>{active.badge ?? active.category}</small>
-            <strong>{active.name}</strong>
-            <span>{formatPrice(active.price)}</span>
+            <small>{activeDisplay.badge ?? activeDisplay.categoryLabel}</small>
+            <strong>{activeDisplay.name}</strong>
+            <span>{formatPrice(activeDisplay.price, lang)}</span>
           </span>
           <span className="hero__product-arrow"><ArrowUpRight size={20} /></span>
         </motion.span>
@@ -216,7 +220,7 @@ export function Hero({
         animate={{ opacity: 1 }}
         transition={{ delay: 1.55, duration: 0.9 }}
       >
-        <button className="hero__arrow" onClick={() => goTo(index - 1)} aria-label="Création précédente">
+        <button className="hero__arrow" onClick={() => goTo(index - 1)} aria-label={dict.hero.prev}>
           <ChevronLeft size={16} strokeWidth={1.5} />
         </button>
         <div className="hero__dots">
@@ -225,14 +229,14 @@ export function Hero({
               key={slide.product.id}
               className={`hero__dot ${i === index && ready ? "is-active" : ""}`}
               onClick={() => goTo(i)}
-              aria-label={`Voir ${slide.product.name}`}
+              aria-label={dict.hero.see(slide.display.name)}
               aria-current={i === index && ready ? "true" : undefined}
             >
               <i />
             </button>
           ))}
         </div>
-        <button className="hero__arrow" onClick={() => goTo(index + 1)} aria-label="Création suivante">
+        <button className="hero__arrow" onClick={() => goTo(index + 1)} aria-label={dict.hero.next}>
           <ChevronRight size={16} strokeWidth={1.5} />
         </button>
       </motion.div>
@@ -243,25 +247,26 @@ export function Hero({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.4 }}
-        aria-label="Faire défiler vers le bas"
+        aria-label={dict.hero.scrollAria}
       >
-        <span>Défiler pour découvrir</span>
+        <span>{dict.hero.scroll}</span>
         <motion.i animate={reduceMotion ? {} : { y: [0, 7, 0] }} transition={{ repeat: Infinity, duration: 2 }}>
           <ArrowDown size={15} />
         </motion.i>
       </motion.button>
-      <div className="hero__edition">COLLECTION PRIVATIVE <span>—</span> 2026</div>
+      <div className="hero__edition">{dict.hero.edition1} <span>—</span> {dict.hero.edition2}</div>
     </section>
   );
 }
 
 export function Marquee() {
+  const { dict } = useApp();
   const reduceMotion = useReducedMotion();
-  const items = ["Haute création", "Éditions limitées", "Finitions d’exception", "Tripoli · Libye"];
+  const items = dict.marquee.items;
   const content = [...items, ...items, ...items, ...items];
 
   return (
-    <div className="marquee" aria-label="Haute création, éditions limitées, finitions d’exception, Tripoli Libye">
+    <div className="marquee" aria-label={dict.marquee.aria}>
       <motion.div
         className="marquee__track"
         animate={reduceMotion ? {} : { x: ["0%", "-50%"] }}
