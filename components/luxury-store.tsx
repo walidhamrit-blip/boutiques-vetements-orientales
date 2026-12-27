@@ -10,6 +10,8 @@ import { Hero, Marquee } from "./hero";
 import { Collection, type CollectionFilter } from "./collection";
 import { BoutiqueGallery, CinematicBanner, ContactCta, Craftsmanship, Manifesto, Services } from "./experience-sections";
 import { Footer } from "./footer";
+import FittingRoom from "@/essayage/FittingRoom";
+import { siteConfig } from "@/lib/site";
 import { AppointmentModal, CartDrawer, Lightbox, ProductModal, SearchOverlay, Toast } from "./overlays";
 
 export function LuxuryStore() {
@@ -159,6 +161,7 @@ export function LuxuryStore() {
         <CinematicBanner onNavigate={navigate} />
         <Craftsmanship />
         <BoutiqueGallery onOpen={setLightbox} />
+        <FittingRoom lang={lang} email={siteConfig.email} />
         <Services />
         <ContactCta onAppointment={() => setAppointmentOpen(true)} />
       </main>
